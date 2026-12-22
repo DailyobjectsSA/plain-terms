@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>plain-terms — Offline Fine-Print Scanner</title>
+  <meta name="description" content="Paste any Terms of Service, privacy policy, or contract to highlight auto-renewals, data sharing, arbitration clauses, and hidden fees — 100% offline in your browser." />
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface-alt: #f0eee8;
+      --text: #1c1b18;
+      --text-muted: #5c5850;
+      --border: #ddd8cc;
+      --accent: #1d4ed8;
+      --accent-soft: #e8eefc;
+      --high-bg: #fde8e8;
+      --high-border: #e05252;
+      --high-text: #8b1e1e;
+      --med-bg: #fef3c7;
+      --med-border: #d99b1e;
+      --med-text: #7c4a03;
+      --info-bg: #e0f2fe;
+      --info-border: #2b82b8;
+      --info-text: #0c4a6e;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(28, 27, 24, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141413;
+        --surface: #1e1e1c;
+        --surface-alt: #272724;
+        --text: #f3f1ec;
+        --text-muted: #aba69b;
+        --border: #363530;
+        --accent: #6ea0ff;
+        --accent-soft: #1c2c4a;
+        --high-bg: #3e1b1b;
+        --high-border: #ef6b6b;
+        --high-text: #ffd0d0;
+        --med-bg: #3d2e0b;
+        --med-border: #eab308;
+        --med-text: #fde68a;
+        --info-bg: #132c3d;
+        --info-border: #38bdf8;
+        --info-text: #bae6fd;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .brand h1 { margin: 0; font-size: 1.85rem; letter-spacing: -0.03em; font-weight: 700; }
+    .brand p { margin: 0; color: var(--text-muted); font-size: 0.98rem; max-width: 600px; }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      box-shadow: var(--shadow);
+    }
+
+    .privacy-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; display: inline-block; }
+
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .input-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .input-header label { font-weight: 600; font-size: 0.95rem; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      font: inherit;
+      font-size: 0.87rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--text-muted); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.primary:hover { opacity: 0.92; }
+
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .input-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .hidden { display: none !important; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 4px; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-value.high { color: var(--high-border); }
+    .stat-value.med { color: var(--med-border); }
+    .stat-value.info { color: var(--info-border); }
+
+    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+    .filter-pill { border-radius: 999px; padding: 5px 13px; font-size: 0.83rem; background: var(--surface); border: 1px solid var(--border); }
+    .filter-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+    .results-layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+    @media (max-width: 860px) { .results-layout { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .panel-header h2 { margin: 0; font-size: 1.05rem; font-weight: 650; }
+
+    .highlighted-doc { white-space: pre-wrap; font-size: 0.93rem; line-height: 1.7; max-height: 580px; overflow-y: auto; padding-right: 6px; }
+    mark { border-radius: 4px; padding: 1px 4px; cursor: help; border-bottom: 2px solid transparent; }
+    mark.sev-high { background: var(--high-bg); color: var(--high-text); border-bottom-color: var(--high-border); }
+    mark.sev-med { background: var(--med-bg); color: var(--med-text); border-bottom-color: var(--med-border); }
+    mark.sev-info { background: var(--info-bg); color: var(--info-text); border-bottom-color: var(--info-border); }
+
+    .findings-list { display: flex; flex-direction: column; gap: 10px; max-height: 580px; overflow-y: auto; padding-right: 4px; }
+    .finding-card { border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; padding: 12px 14px; background: var(--bg); }
+    .finding-card.sev-high { border-left-color: var(--high-border); }
+    .finding-card.sev-med { border-left-color: var(--med-border); }
+    .finding-card.sev-info { border-left-color: var(--info-border); }
+    .finding-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .finding-cat { font-size: 0.8rem; font-weight: 650; }
+    .badge { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; }
+    .badge.sev-high { background: var(--high-bg); color: var(--high-text); }
+    .badge.sev-med { background: var(--med-bg); color: var(--med-text); }
+    .badge.sev-info { background: var(--info-bg); color: var(--info-text); }
+    .finding-why { font-size: 0.86rem; color: var(--text-muted); margin: 0 0 6px; }
+    .finding-quote { font-size: 0.83rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; margin: 0; }
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.92rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--text-muted); margin-top: 10px; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    footer { margin-top: 38px; font-size: 0.82rem; color: var(--text-muted); text-align: center; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>plain-terms</h1>
+        <p>Paste any Terms of Service, privacy policy, or contract to instantly highlight auto-renewals, data sharing, arbitration clauses, and hidden fees.</p>
+      </div>
+      <div class="privacy-badge" title="No network requests, no analytics, no cookies.">
+        <span class="privacy-dot"></span>
+        100% offline — nothing leaves your browser
+      </div>
+    </header>
+
+    <section class="input-card">
+      <div class="input-header">
+        <label for="docInput">Paste legal text or fine print</label>
+        <div class="btn-row">
+          <button type="button" id="sampleBtn">Load Sample TOS</button>
+          <button type="button" id="clearBtn">Clear</button>
+          <button type="button" class="primary" id="scanBtn">Scan Text</button>
+        </div>
+      </div>
+      <textarea id="docInput" placeholder="Paste Terms of Service, Privacy Policy, subscription terms, or rental agreement text here..."></textarea>
+      <div class="input-footer">
+        <span id="wordCount">0 words</span>
+        <span>Tip: Works completely offline — you can save this page or run it locally.</span>
+      </div>
+    </section>
+
+    <section id="resultsSection" class="hidden">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="filters" id="filtersRow"></div>
+
+      <div class="results-layout">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Highlighted Document</h2>
+            <button type="button" id="copyBtn">Copy Summary</button>
+          </div>
+          <div class="highlighted-doc" id="highlightedDoc"></div>
+          <div class="legend">
+            <span><i class="swatch" style="background: var(--high-border)"></i> High attention</span>
+            <span><i class="swatch" style="background: var(--med-border)"></i> Worth checking</span>
+            <span><i class="swatch" style="background: var(--info-border)"></i> Informational</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Key Findings</h2>
+            <span id="findingsCount" style="font-size:0.84rem;color:var(--text-muted)"></span>
+          </div>
+          <div class="findings-list" id="findingsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <strong>Note:</strong> Automated keyword &amp; pattern highlighting is for everyday readability only and is not legal advice. Open source under the MIT License — <a href="https://github.com/DailyobjectsSA/plain-terms" target="_blank" rel="noopener">GitHub</a>.
+    </footer>
+  </div>
+
+  <script>
+    const RULES = [
+      {
+        id: "auto-renewal",
+        category: "Auto-Renewal & Billing",
+        severity: "high",
+        pattern: /\b(auto(?:matically)?[\s-]?renew(?:s|ed|al|ing)?|recurring\s+(?:billing|charge|fee|payment|subscription)s?|charged\s+automatically|free\s+trial\s+will\s+(?:convert|automatically)|non[\s-]?refundable|no\s+refunds?|all\s+sales\s+are\s+final|price\s+increase(?:s|d)?)\b/gi,
+        why: "You may be billed automatically on a recurring schedule, or payments may be difficult or impossible to refund."
+      },
+      {
+        id: "cancellation",
+        category: "Cancellation & Notice",
+        severity: "med",
+        pattern: /\b(cancel(?:lation)?\s+fee|early\s+termination\s+fee|written\s+notice|(?:at\s+least\s+)?\d+\s+(?:calendar\s+|business\s+)?days?(?:\s+prior|\s+advance)?\s+notice|prior\s+to\s+(?:the\s+)?renewal|before\s+(?:your\s+)?next\s+billing)\b/gi,
+        why: "Missing a specific notice deadline or canceling early could trigger an extra charge or another billing cycle."
+      },
+      {
+        id: "arbitration",
+        category: "Arbitration & Rights",
+        severity: "high",
+        pattern: /\b(binding\s+arbitration|class\s+action\s+waiver|waive\s+(?:your|any)\s+right\s+to\s+(?:a\s+)?(?:jury\s+trial|class\s+action|sue)|jury\s+trial\s+waiver|indemnify|hold\s+harmless|limitation\s+of\s+liability|as[\s-]?is\s+basis|without\s+warranty\s+of\s+any\s+kind)\b/gi,
+        why: "Limits your legal options if something goes wrong, such as waiving your right to sue in court or join a class action."
+      },
+      {
+        id: "privacy",
+        category: "Data Sharing & Privacy",
+        severity: "high",
+        pattern: /\b(sell(?:s|ing)?\s+(?:your\s+)?personal\s+(?:information|data)|third[\s-]?party\s+(?:advertisers|partners|affiliates|brokers)|cross[\s-]?device\s+tracking|precise\s+(?:geo)?location|biometric\s+data|retain(?:ed)?\s+(?:your\s+)?(?:data|information)\s+indefinitely|targeted\s+advertising|share\s+(?:your\s+)?data\s+with)\b/gi,
+        why: "Describes how personal information may be shared with, tracked by, or sold to outside companies."
+      },
+      {
+        id: "content-ip",
+        category: "Content & IP Rights",
+        severity: "med",
+        pattern: /\b(irrevocable\s+license|perpetual\s+license|royalty[\s-]?free|worldwide\s+(?:non[\s-]?exclusive\s+)?license|right\s+to\s+sublicense|train(?:ing)?\s+(?:our\s+|artificial\s+intelligence|AI|machine\s+learning)\s+models?|use\s+your\s+content\s+for\s+(?:any\s+purpose|commercial))\b/gi,
+        why: "Grants the company broad rights to reuse, distribute, or train AI models on content you upload."
+      },
+      {
+        id: "unilateral",
+        category: "Unilateral Changes",
+        severity: "info",
+        pattern: /\b(sole\s+discretion|at\s+any\s+time\s+without\s+notice|modify\s+(?:these\s+)?terms\s+at\s+any\s+time|right\s+to\s+suspend\s+or\s+terminate|reserve\s+the\s+right\s+to\s+(?:change|modify|discontinue)|without\s+prior\s+notice)\b/gi,
+        why: "Allows the provider to change prices, rules, or terminate access without warning."
+      }
+    ];
+
+    const SAMPLE_TOS = `SUBSCRIPTION & PRIVACY TERMS (SAMPLE)
+
+1. Free Trial & Billing
+Your 7-day free trial will convert automatically into a paid monthly plan unless you cancel before your next billing date. All subscriptions auto-renew each month and you will be charged automatically using your saved payment method. Fees are non-refundable and all sales are final.
+
+2. Cancellation & Notice
+To avoid an upcoming charge, you must provide written notice at least 30 days prior to the renewal date. Canceling an annual plan early may result in an early termination fee equal to two months of service.
+
+3. Data Sharing & Advertising
+We may share your data with third-party advertisers and affiliates for targeted advertising and cross-device tracking. Where permitted by law, we may also collect precise geolocation data.
+
+4. Your Content
+By uploading content, you grant us a worldwide, royalty-free, irrevocable license with the right to sublicense and use your content to improve our services and train artificial intelligence models.
+
+5. Disputes & Liability
+Any dispute arising from these terms shall be resolved exclusively by binding arbitration. You agree to waive your right to a jury trial and agree to a class action waiver. The service is provided on an as-is basis, without warranty of any kind, and you agree to indemnify and hold harmless the company from related claims.
+
+6. Changes to These Terms
+We reserve the right to modify these terms at any time without notice, at our sole discretion, and retain the right to suspend or terminate accounts that violate our policies.`;
+
+    const docInput = document.getElementById("docInput");
+    const wordCountEl = document.getElementById("wordCount");
+    const resultsSection = document.getElementById("resultsSection");
+    const statsGrid = document.getElementById("statsGrid");
+    const filtersRow = document.getElementById("filtersRow");
+    const highlightedDoc = document.getElementById("highlightedDoc");
+    const findingsList = document.getElementById("findingsList");
+    const findingsCount = document.getElementById("findingsCount");
+    const copyBtn = document.getElementById("copyBtn");
+
+    let activeFilter = "all";
+    let lastMatches = [];
+    let lastText = "";
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function updateWordCount() {
+      const words = docInput.value.trim() ? docInput.value.trim().split(/\s+/).length : 0;
+      wordCountEl.textContent = `${words.toLocaleString()} ${words === 1 ? "word" : "words"}`;
+    }
+
+    function getSnippet(text, start, end) {
+      const pad = 65;
+      const from = Math.max(0, start - pad);
+      const to = Math.min(text.length, end + pad);
+      let snippet = text.slice(from, to).replace(/\s+/g, " ").trim();
+      if (from > 0) snippet = "…" + snippet;
+      if (to < text.length) snippet = snippet + "…";
+      return snippet;
+    }
+
+    function findMatches(text) {
+      const raw = [];
+      for (const rule of RULES) {
+        rule.pattern.lastIndex = 0;
+        let m;
+        while ((m = rule.pattern.exec(text)) !== null) {
+          raw.push({
+            start: m.index,
+            end: m.index + m[0].length,
+            match: m[0],
+            ruleId: rule.id,
+            category: rule.category,
+            severity: rule.severity,
+            why: rule.why,
+            snippet: getSnippet(text, m.index, m.index + m[0].length)
+          });
+        }
+      }
+      raw.sort((a, b) => a.start - b.start || b.end - a.end);
+      const filtered = [];
+      let lastEnd = -1;
+      for (const item of raw) {
+        if (item.start >= lastEnd) {
+          filtered.push(item);
+          lastEnd = item.end;
+        }
+      }
+      return filtered;
+    }
+
+    function renderStats(matches) {
+      const high = matches.filter(m => m.severity === "high").length;
+      const med = matches.filter(m => m.severity === "med").length;
+      const categories = new Set(matches.map(m => m.ruleId)).size;
+      statsGrid.innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total Flags</div><div class="stat-value">${matches.length}</div></div>
+        <div class="stat-card"><div class="stat-label">High Attention</div><div class="stat-value high">${high}</div></div>
+        <div class="stat-card"><div class="stat-label">Worth Checking</div><div class="stat-value med">${med}</div></div>
+        <div class="stat-card"><div class="stat-label">Categories Hit</div><div class="stat-value info">${categories} / ${RULES.length}</div></div>
+      `;
+    }
+
+    function renderFilters(matches) {
+      const counts = {};
+      for (const m of matches) counts[m.ruleId] = (counts[m.ruleId] || 0) + 1;
+      const buttons = [`<button type="button" class="filter-pill ${activeFilter === "all" ? "active" : ""}" data-filter="all">All (${matches.length})</button>`];
+      for (const rule of RULES) {
+        if (!counts[rule.id]) continue;
+        buttons.push(`<button type="button" class="filter-pill ${activeFilter === rule.id ? "active" : ""}" data-filter="${rule.id}">${rule.category} (${counts[rule.id]})</button>`);
+      }
+      filtersRow.innerHTML = buttons.join("");
+      filtersRow.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          renderFilters(lastMatches);
+          renderDocumentAndFindings();
+        });
+      });
+    }
+
+    function renderDocumentAndFindings() {
+      const visible = activeFilter === "all" ? lastMatches : lastMatches.filter(m => m.ruleId === activeFilter);
+      let cursor = 0, html = "";
+      for (const item of visible) {
+        html += escapeHtml(lastText.slice(cursor, item.start));
+        const tip = escapeHtml(`${item.category}: ${item.why}`);
+        html += `<mark class="sev-${item.severity}" title="${tip}">${escapeHtml(item.match)}</mark>`;
+        cursor = item.end;
+      }
+      html += escapeHtml(lastText.slice(cursor));
+      highlightedDoc.innerHTML = html || "<div class='empty-state'>No text entered.</div>";
+
+      findingsCount.textContent = `${visible.length} ${visible.length === 1 ? "flag" : "flags"}`;
+      if (!visible.length) {
+        findingsList.innerHTML = `<div class="empty-state">No flagged clauses found in this view.</div>`;
+        return;
+      }
+      const sevOrder = { high: 0, med: 1, info: 2 };
+      const sorted = [...visible].sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity] || a.start - b.start);
+      findingsList.innerHTML = sorted.map(item => `
+        <article class="finding-card sev-${item.severity}">
+          <div class="finding-top">
+            <span class="finding-cat">${escapeHtml(item.category)}</span>
+            <span class="badge sev-${item.severity}">${item.severity === "high" ? "High" : item.severity === "med" ? "Medium" : "Info"}</span>
+          </div>
+          <p class="finding-why">${escapeHtml(item.why)}</p>
+          <p class="finding-quote">"${escapeHtml(item.snippet)}"</p>
+        </article>
+      `).join("");
+    }
+
+    function scan() {
+      const text = docInput.value.trim();
+      if (!text) { resultsSection.classList.add("hidden"); return; }
+      lastText = text;
+      lastMatches = findMatches(text);
+      activeFilter = "all";
+      resultsSection.classList.remove("hidden");
+      renderStats(lastMatches);
+      renderFilters(lastMatches);
+      renderDocumentAndFindings();
+    }
+
+    function copySummary() {
+      const visible = activeFilter === "all" ? lastMatches : lastMatches.filter(m => m.ruleId === activeFilter);
+      const lines = [`# plain-terms Scan Summary (${visible.length} flags)`, ""];
+      for (const item of visible) {
+        lines.push(`- **[${item.severity.toUpperCase()}] ${item.category}:** "${item.match}" — ${item.why}`);
+      }
+      navigator.clipboard.writeText(lines.join("\n")).then(() => {
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = prev; }, 1600);
+      });
+    }
+
+    docInput.addEventListener("input", updateWordCount);
+    document.getElementById("scanBtn").addEventListener("click", scan);
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      docInput.value = "";
+      updateWordCount();
+      resultsSection.classList.add("hidden");
+    });
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      docInput.value = SAMPLE_TOS;
+      updateWordCount();
+      scan();
+    });
+    copyBtn.addEventListener("click", copySummary);
+  </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>plain-terms — Offline Fine-Print Scanner</title>
+  <meta name="description" content="Paste any Terms of Service, privacy policy, or contract to highlight auto-renewals, data sharing, arbitration clauses, and hidden fees — 100% offline in your browser." />
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface-alt: #f0eee8;
+      --text: #1c1b18;
+      --text-muted: #5c5850;
+      --border: #ddd8cc;
+      --accent: #1d4ed8;
+      --accent-soft: #e8eefc;
+      --high-bg: #fde8e8;
+      --high-border: #e05252;
+      --high-text: #8b1e1e;
+      --med-bg: #fef3c7;
+      --med-border: #d99b1e;
+      --med-text: #7c4a03;
+      --info-bg: #e0f2fe;
+      --info-border: #2b82b8;
+      --info-text: #0c4a6e;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(28, 27, 24, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141413;
+        --surface: #1e1e1c;
+        --surface-alt: #272724;
+        --text: #f3f1ec;
+        --text-muted: #aba69b;
+        --border: #363530;
+        --accent: #6ea0ff;
+        --accent-soft: #1c2c4a;
+        --high-bg: #3e1b1b;
+        --high-border: #ef6b6b;
+        --high-text: #ffd0d0;
+        --med-bg: #3d2e0b;
+        --med-border: #eab308;
+        --med-text: #fde68a;
+        --info-bg: #132c3d;
+        --info-border: #38bdf8;
+        --info-text: #bae6fd;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .brand h1 { margin: 0; font-size: 1.85rem; letter-spacing: -0.03em; font-weight: 700; }
+    .brand p { margin: 0; color: var(--text-muted); font-size: 0.98rem; max-width: 600px; }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      box-shadow: var(--shadow);
+    }
+
+    .privacy-dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; display: inline-block; }
+
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .input-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .input-header label { font-weight: 600; font-size: 0.95rem; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      font: inherit;
+      font-size: 0.87rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--text-muted); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.primary:hover { opacity: 0.92; }
+
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .input-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .hidden { display: none !important; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 4px; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-value.high { color: var(--high-border); }
+    .stat-value.med { color: var(--med-border); }
+    .stat-value.info { color: var(--info-border); }
+
+    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+    .filter-pill { border-radius: 999px; padding: 5px 13px; font-size: 0.83rem; background: var(--surface); border: 1px solid var(--border); }
+    .filter-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+    .results-layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+    @media (max-width: 860px) { .results-layout { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .panel-header h2 { margin: 0; font-size: 1.05rem; font-weight: 650; }
+
+    .highlighted-doc { white-space: pre-wrap; font-size: 0.93rem; line-height: 1.7; max-height: 580px; overflow-y: auto; padding-right: 6px; }
+    mark { border-radius: 4px; padding: 1px 4px; cursor: help; border-bottom: 2px solid transparent; }
+    mark.sev-high { background: var(--high-bg); color: var(--high-text); border-bottom-color: var(--high-border); }
+    mark.sev-med { background: var(--med-bg); color: var(--med-text); border-bottom-color: var(--med-border); }
+    mark.sev-info { background: var(--info-bg); color: var(--info-text); border-bottom-color: var(--info-border); }
+
+    .findings-list { display: flex; flex-direction: column; gap: 10px; max-height: 580px; overflow-y: auto; padding-right: 4px; }
+    .finding-card { border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; padding: 12px 14px; background: var(--bg); }
+    .finding-card.sev-high { border-left-color: var(--high-border); }
+    .finding-card.sev-med { border-left-color: var(--med-border); }
+    .finding-card.sev-info { border-left-color: var(--info-border); }
+    .finding-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .finding-cat { font-size: 0.8rem; font-weight: 650; }
+    .badge { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; }
+    .badge.sev-high { background: var(--high-bg); color: var(--high-text); }
+    .badge.sev-med { background: var(--med-bg); color: var(--med-text); }
+    .badge.sev-info { background: var(--info-bg); color: var(--info-text); }
+    .finding-why { font-size: 0.86rem; color: var(--text-muted); margin: 0 0 6px; }
+    .finding-quote { font-size: 0.83rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; margin: 0; }
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--text-muted); font-size: 0.92rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--text-muted); margin-top: 10px; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    footer { margin-top: 38px; font-size: 0.82rem; color: var(--text-muted); text-align: center; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>plain-terms</h1>
+        <p>Paste any Terms of Service, privacy policy, or contract to instantly highlight auto-renewals, data sharing, arbitration clauses, and hidden fees.</p>
+      </div>
+      <div class="privacy-badge" title="No network requests, no analytics, no cookies.">
+        <span class="privacy-dot"></span>
+        100% offline — nothing leaves your browser
+      </div>
+    </header>
+
+    <section class="input-card">
+      <div class="input-header">
+        <label for="docInput">Paste legal text or fine print</label>
+        <div class="btn-row">
+          <button type="button" id="sampleBtn">Load Sample TOS</button>
+          <button type="button" id="clearBtn">Clear</button>
+          <button type="button" class="primary" id="scanBtn">Scan Text</button>
+        </div>
+      </div>
+      <textarea id="docInput" placeholder="Paste Terms of Service, Privacy Policy, subscription terms, or rental agreement text here..."></textarea>
+      <div class="input-footer">
+        <span id="wordCount">0 words</span>
+        <span>Tip: Works completely offline — you can save this page or run it locally.</span>
+      </div>
+    </section>
+
+    <section id="resultsSection" class="hidden">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="filters" id="filtersRow"></div>
+
+      <div class="results-layout">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Highlighted Document</h2>
+            <button type="button" id="copyBtn">Copy Summary</button>
+          </div>
+          <div class="highlighted-doc" id="highlightedDoc"></div>
+          <div class="legend">
+            <span><i class="swatch" style="background: var(--high-border)"></i> High attention</span>
+            <span><i class="swatch" style="background: var(--med-border)"></i> Worth checking</span>
+            <span><i class="swatch" style="background: var(--info-border)"></i> Informational</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Key Findings</h2>
+            <span id="findingsCount" style="font-size:0.84rem;color:var(--text-muted)"></span>
+          </div>
+          <div class="findings-list" id="findingsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <strong>Note:</strong> Automated keyword &amp; pattern highlighting is for everyday readability only and is not legal advice. Open source under the MIT License — <a href="https://github.com/DailyobjectsSA/plain-terms" target="_blank" rel="noopener">GitHub</a>.
+    </footer>
+  </div>
+
+  <script>
+    const RULES = [
+      {
+        id: "auto-renewal",
+        category: "Auto-Renewal & Billing",
+        severity: "high",
+        pattern: /\b(auto(?:matically)?[\s-]?renew(?:s|ed|al|ing)?|recurring\s+(?:billing|charge|fee|payment|subscription)s?|charged\s+automatically|free\s+trial\s+will\s+(?:convert|automatically)|non[\s-]?refundable|no\s+refunds?|all\s+sales\s+are\s+final|price\s+increase(?:s|d)?)\b/gi,
+        why: "You may be billed automatically on a recurring schedule, or payments may be difficult or impossible to refund."
+      },
+      {
+        id: "cancellation",
+        category: "Cancellation & Notice",
+        severity: "med",
+        pattern: /\b(cancel(?:lation)?\s+fee|early\s+termination\s+fee|written\s+notice|(?:at\s+least\s+)?\d+\s+(?:calendar\s+|business\s+)?days?(?:\s+prior|\s+advance)?\s+notice|prior\s+to\s+(?:the\s+)?renewal|before\s+(?:your\s+)?next\s+billing)\b/gi,
+        why: "Missing a specific notice deadline or canceling early could trigger an extra charge or another billing cycle."
+      },
+      {
+        id: "arbitration",
+        category: "Arbitration & Rights",
+        severity: "high",
+        pattern: /\b(binding\s+arbitration|class\s+action\s+waiver|waive\s+(?:your|any)\s+right\s+to\s+(?:a\s+)?(?:jury\s+trial|class\s+action|sue)|jury\s+trial\s+waiver|indemnify|hold\s+harmless|limitation\s+of\s+liability|as[\s-]?is\s+basis|without\s+warranty\s+of\s+any\s+kind)\b/gi,
+        why: "Limits your legal options if something goes wrong, such as waiving your right to sue in court or join a class action."
+      },
+      {
+        id: "privacy",
+        category: "Data Sharing & Privacy",
+        severity: "high",
+        pattern: /\b(sell(?:s|ing)?\s+(?:your\s+)?personal\s+(?:information|data)|third[\s-]?party\s+(?:advertisers|partners|affiliates|brokers)|cross[\s-]?device\s+tracking|precise\s+(?:geo)?location|biometric\s+data|retain(?:ed)?\s+(?:your\s+)?(?:data|information)\s+indefinitely|targeted\s+advertising|share\s+(?:your\s+)?data\s+with)\b/gi,
+        why: "Describes how personal information may be shared with, tracked by, or sold to outside companies."
+      },
+      {
+        id: "content-ip",
+        category: "Content & IP Rights",
+        severity: "med",
+        pattern: /\b(irrevocable\s+license|perpetual\s+license|royalty[\s-]?free|worldwide\s+(?:non[\s-]?exclusive\s+)?license|right\s+to\s+sublicense|train(?:ing)?\s+(?:our\s+|artificial\s+intelligence|AI|machine\s+learning)\s+models?|use\s+your\s+content\s+for\s+(?:any\s+purpose|commercial))\b/gi,
+        why: "Grants the company broad rights to reuse, distribute, or train AI models on content you upload."
+      },
+      {
+        id: "unilateral",
+        category: "Unilateral Changes",
+        severity: "info",
+        pattern: /\b(sole\s+discretion|at\s+any\s+time\s+without\s+notice|modify\s+(?:these\s+)?terms\s+at\s+any\s+time|right\s+to\s+suspend\s+or\s+terminate|reserve\s+the\s+right\s+to\s+(?:change|modify|discontinue)|without\s+prior\s+notice)\b/gi,
+        why: "Allows the provider to change prices, rules, or terminate access without warning."
+      }
+    ];
+
+    const SAMPLE_TOS = `SUBSCRIPTION & PRIVACY TERMS (SAMPLE)
+
+1. Free Trial & Billing
+Your 7-day free trial will convert automatically into a paid monthly plan unless you cancel before your next billing date. All subscriptions auto-renew each month and you will be charged automatically using your saved payment method. Fees are non-refundable and all sales are final.
+
+2. Cancellation & Notice
+To avoid an upcoming charge, you must provide written notice at least 30 days prior to the renewal date. Canceling an annual plan early may result in an early termination fee equal to two months of service.
+
+3. Data Sharing & Advertising
+We may share your data with third-party advertisers and affiliates for targeted advertising and cross-device tracking. Where permitted by law, we may also collect precise geolocation data.
+
+4. Your Content
+By uploading content, you grant us a worldwide, royalty-free, irrevocable license with the right to sublicense and use your content to improve our services and train artificial intelligence models.
+
+5. Disputes & Liability
+Any dispute arising from these terms shall be resolved exclusively by binding arbitration. You agree to waive your right to a jury trial and agree to a class action waiver. The service is provided on an as-is basis, without warranty of any kind, and you agree to indemnify and hold harmless the company from related claims.
+
+6. Changes to These Terms
+We reserve the right to modify these terms at any time without notice, at our sole discretion, and retain the right to suspend or terminate accounts that violate our policies.`;
+
+    const docInput = document.getElementById("docInput");
+    const wordCountEl = document.getElementById("wordCount");
+    const resultsSection = document.getElementById("resultsSection");
+    const statsGrid = document.getElementById("statsGrid");
+    const filtersRow = document.getElementById("filtersRow");
+    const highlightedDoc = document.getElementById("highlightedDoc");
+    const findingsList = document.getElementById("findingsList");
+    const findingsCount = document.getElementById("findingsCount");
+    const copyBtn = document.getElementById("copyBtn");
+
+    let activeFilter = "all";
+    let lastMatches = [];
+    let lastText = "";
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function updateWordCount() {
+      const words = docInput.value.trim() ? docInput.value.trim().split(/\s+/).length : 0;
+      wordCountEl.textContent = `${words.toLocaleString()} ${words === 1 ? "word" : "words"}`;
+    }
+
+    function getSnippet(text, start, end) {
+      const pad = 65;
+      const from = Math.max(0, start - pad);
+      const to = Math.min(text.length, end + pad);
+      let snippet = text.slice(from, to).replace(/\s+/g, " ").trim();
+      if (from > 0) snippet = "…" + snippet;
+      if (to < text.length) snippet = snippet + "…";
+      return snippet;
+    }
+
+    function findMatches(text) {
+      const raw = [];
+      for (const rule of RULES) {
+        rule.pattern.lastIndex = 0;
+        let m;
+        while ((m = rule.pattern.exec(text)) !== null) {
+          raw.push({
+            start: m.index,
+            end: m.index + m[0].length,
+            match: m[0],
+            ruleId: rule.id,
+            category: rule.category,
+            severity: rule.severity,
+            why: rule.why,
+            snippet: getSnippet(text, m.index, m.index + m[0].length)
+          });
+        }
+      }
+      raw.sort((a, b) => a.start - b.start || b.end - a.end);
+      const filtered = [];
+      let lastEnd = -1;
+      for (const item of raw) {
+        if (item.start >= lastEnd) {
+          filtered.push(item);
+          lastEnd = item.end;
+        }
+      }
+      return filtered;
+    }
+
+    function renderStats(matches) {
+      const high = matches.filter(m => m.severity === "high").length;
+      const med = matches.filter(m => m.severity === "med").length;
+      const categories = new Set(matches.map(m => m.ruleId)).size;
+      statsGrid.innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total Flags</div><div class="stat-value">${matches.length}</div></div>
+        <div class="stat-card"><div class="stat-label">High Attention</div><div class="stat-value high">${high}</div></div>
+        <div class="stat-card"><div class="stat-label">Worth Checking</div><div class="stat-value med">${med}</div></div>
+        <div class="stat-card"><div class="stat-label">Categories Hit</div><div class="stat-value info">${categories} / ${RULES.length}</div></div>
+      `;
+    }
+
+    function renderFilters(matches) {
+      const counts = {};
+      for (const m of matches) counts[m.ruleId] = (counts[m.ruleId] || 0) + 1;
+      const buttons = [`<button type="button" class="filter-pill ${activeFilter === "all" ? "active" : ""}" data-filter="all">All (${matches.length})</button>`];
+      for (const rule of RULES) {
+        if (!counts[rule.id]) continue;
+        buttons.push(`<button type="button" class="filter-pill ${activeFilter === rule.id ? "active" : ""}" data-filter="${rule.id}">${rule.category} (${counts[rule.id]})</button>`);
+      }
+      filtersRow.innerHTML = buttons.join("");
+      filtersRow.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.filter;
+          renderFilters(lastMatches);
+          renderDocumentAndFindings();
+        });
+      });
+    }
+
+    function renderDocumentAndFindings() {
+      const visible = activeFilter === "all" ? lastMatches : lastMatches.filter(m => m.ruleId === activeFilter);
+      let cursor = 0, html = "";
+      for (const item of visible) {
+        html += escapeHtml(lastText.slice(cursor, item.start));
+        const tip = escapeHtml(`${item.category}: ${item.why}`);
+        html += `<mark class="sev-${item.severity}" title="${tip}">${escapeHtml(item.match)}</mark>`;
+        cursor = item.end;
+      }
+      html += escapeHtml(lastText.slice(cursor));
+      highlightedDoc.innerHTML = html || "<div class='empty-state'>No text entered.</div>";
+
+      findingsCount.textContent = `${visible.length} ${visible.length === 1 ? "flag" : "flags"}`;
+      if (!visible.length) {
+        findingsList.innerHTML = `<div class="empty-state">No flagged clauses found in this view.</div>`;
+        return;
+      }
+      const sevOrder = { high: 0, med: 1, info: 2 };
+      const sorted = [...visible].sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity] || a.start - b.start);
+      findingsList.innerHTML = sorted.map(item => `
+        <article class="finding-card sev-${item.severity}">
+          <div class="finding-top">
+            <span class="finding-cat">${escapeHtml(item.category)}</span>
+            <span class="badge sev-${item.severity}">${item.severity === "high" ? "High" : item.severity === "med" ? "Medium" : "Info"}</span>
+          </div>
+          <p class="finding-why">${escapeHtml(item.why)}</p>
+          <p class="finding-quote">"${escapeHtml(item.snippet)}"</p>
+        </article>
+      `).join("");
+    }
+
+    function scan() {
+      const text = docInput.value.trim();
+      if (!text) { resultsSection.classList.add("hidden"); return; }
+      lastText = text;
+      lastMatches = findMatches(text);
+      activeFilter = "all";
+      resultsSection.classList.remove("hidden");
+      renderStats(lastMatches);
+      renderFilters(lastMatches);
+      renderDocumentAndFindings();
+    }
+
+    function copySummary() {
+      const visible = activeFilter === "all" ? lastMatches : lastMatches.filter(m => m.ruleId === activeFilter);
+      const lines = [`# plain-terms Scan Summary (${visible.length} flags)`, ""];
+      for (const item of visible) {
+        lines.push(`- **[${item.severity.toUpperCase()}] ${item.category}:** "${item.match}" — ${item.why}`);
+      }
+      navigator.clipboard.writeText(lines.join("\n")).then(() => {
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = prev; }, 1600);
+      });
+    }
+
+    docInput.addEventListener("input", updateWordCount);
+    document.getElementById("scanBtn").addEventListener("click", scan);
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      docInput.value = "";
+      updateWordCount();
+      resultsSection.classList.add("hidden");
+    });
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      docInput.value = SAMPLE_TOS;
+      updateWordCount();
+      scan();
+    });
+    copyBtn.addEventListener("click", copySummary);
+  </script>
+</body>
+</html>
